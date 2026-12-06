@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workouts - Fitness Tracker</title>
+    <style>
+        /* Basic CSS - Customize as needed */
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        header { text-align: center; margin-bottom: 30px; }
+        .logo { font-size: 2em; font-weight: bold; color: #2c3e50; }
+        .tagline { color: #7f8c8d; }
+        nav ul { list-style: none; padding: 0; }
+        nav li { display: inline-block; margin: 0 15px; }
+        .exercise-list { margin: 20px 0; column-count: 2; }
+        .workout-buttons { margin: 20px 0; }
+        button { padding: 10px 20px; margin-right: 10px; }
+        input[type="number"] { padding: 5px; margin: 5px 0; }
+        .calories-display { font-size: 1.2em; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">Fitness Tracker</div>
+        <div class="tagline">Unleash the Fittest Inside You</div>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="workouts.html">Workouts</a></li>
+                <li><a href="progress.html">Progress</a></li>
+                <li><a href="settings.html">Settings</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="workout-page">
+            <h1>Select Your Exercise</h1>
+
+            <div class="weight-input">
+                <label for="user-weight">Enter Your Weight (kg):</label>
+                <input type="number" id="user-weight" placeholder="e.g. 70" min="1">
+            </div>
+
+            <div class="exercise-list">
+                <label><input type="checkbox" name="exercise" value="Walking"> Walking</label>
+                <label><input type="checkbox" name="exercise" value="Running"> Running</label>
+                <label><input type="checkbox" name="exercise" value="Pushups"> Pushups</label>
+                <label><input type="checkbox" name="exercise" value="Pullups"> Pullups</label>
+                <label><input type="checkbox" name="exercise" value="Rope Jumping"> Rope Jumping</label>
+                <label><input type="checkbox" name="exercise" value="Swimming"> Swimming</label>
+                <label><input type="checkbox" name="exercise" value="Weight Lifting"> Weight Lifting</label>
+                <label><input type="checkbox" name="exercise" value="Cycling"> Cycling</label>
+                <label><input type="checkbox" name="exercise" value="Plank"> Plank</label>
+                <label><input type="checkbox" name="exercise" value="Squats"> Squats</label>
+                <label><input type="checkbox" name="exercise" value="Yoga"> Yoga</label>
+                <label><input type="checkbox" name="exercise" value="Sitting"> Sitting</label>
+            </div>
+
+            <div id="reps-group" style="display: none;">
+                <label>Repetitions:</label>
+                <input type="number" id="reps" placeholder="Enter number of reps">
+            </div>
+            
+            <div id="distance-group" style="display: none;">
+                <label>Distance (km):</label>
+                <input type="number" id="distance" placeholder="Enter distance">
+            </div>
+            
+            <div id="weightLifted-group" style="display: none;">
+                <label>Weight Lifted (kg):</label>
+                <input type="number" id="weightLifted" placeholder="Enter weight">
+            </div>
+
+            <div class="workout-buttons">
+                <button id="startBtn">Start Workout</button>
+                <button id="stopBtn" disabled>Stop Workout</button>
+            </div>
+
+            <div class="calories-display">
+                <h2>Calories Burnt:</h2>
+                <p id="calorie-result">0 kcal</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+    const exerciseConfig = {
+        "Walking": ["distance"],
+        "Running": ["distance"],
+        "Pushups": ["reps"],
+        "Pullups": ["reps"],
+        "Rope Jumping": ["reps"],
+        "Swimming": [],
+        "Weight Lifting": ["reps", "weightLifted"],
+        "Cycling": ["distance"],
+        "Plank": [],
+        "Squats": ["reps"],
+        "Yoga": [],
+        "Sitting": []
+    };
+
+    const METValues = {
+        "Walking": 3.8, "Running": 9.8, "Pushups": 8.0,
+        "Pullups": 8.5, "Rope Jumping": 12.0, "Swimming": 6.0,
+        "Weight Lifting": 6.0, "Cycling": 6.0, "Plank": 4.0,
+        "Squats": 8.0, "Yoga": 2.5, "Sitting": 1.3
+    };
+
+    let workoutStartTime = null;
+    let timerInterval = null;
+    let totalSeconds = 0;
+
+    function updateFields() {
+        const fields = ["reps", "distance", "weightLifted"];
+        fields.forEach(field => {
+            document.getElementById(`${field}-group`).style.display = "none";
+        });
+
+        document.querySelectorAll('input[type="checkbox"]:checked').forEach(checkbox => {
+            exerciseConfig[checkbox.value].forEach(field => {
+                document.getElementById(`${field}-group`).style.display = "block";
+            });
+        });
+    }
+
+    function calculateCalories() {
+        const weight = parseFloat(document.getElementById("user-weight").value);
+        if (!Number.isFinite(weight) || weight <= 0) return 0;
+
+        const minutes = totalSeconds / 60;
+        const activeExercises = document.querySelectorAll('input[type="checkbox"]:checked');
+        let total = 0;
+
+        activeExercises.forEach(checkbox => {
+            total += METValues[checkbox.value] * weight * (minutes / 60);
+        });
+
+        return Math.round(total);
+    }
+
+    document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+        checkbox.addEventListener("change", updateFields);
+    });
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+        const weight = parseFloat(document.getElementById("user-weight").value);
+        if (!Number.isFinite(weight) || weight <= 0) {
+            alert("Please enter valid weight!");
+            return;
+        }
+
+        const activeExercises = Array.from(document.querySelectorAll('input[type="checkbox"]:checked'));
+        if (activeExercises.length === 0) {
+            alert("Please select at least one exercise.");
+            return;
+        }
+
+        const invalidExercises = activeExercises.filter(checkbox =>
+            exerciseConfig[checkbox.value].some(field => {
+                const value = parseFloat(document.getElementById(field).value);
+                return !Number.isFinite(value) || value <= 0;
+            })
+        );
+
+        if (invalidExercises.length > 0) {
+            alert(`Please fill required inputs for: ${invalidExercises.map(e => e.value).join(", ")}`);
+            return;
+        }
+
+        workoutStartTime = new Date();
+        totalSeconds = 0;
+        document.getElementById("stopBtn").disabled = false;
+        document.getElementById("startBtn").disabled = true;
+
+        timerInterval = setInterval(() => {
+            totalSeconds++;
+            document.getElementById("calorie-result").textContent =
+                `${calculateCalories()} kcal (${Math.floor(totalSeconds / 60)}m${totalSeconds % 60}s)`;
+        }, 1000);
+    });
+
+    document.getElementById("stopBtn").addEventListener("click", () => {
+        clearInterval(timerInterval);
+        document.getElementById("stopBtn").disabled = true;
+        document.getElementById("startBtn").disabled = false;
+        document.getElementById("calorie-result").textContent =
+            `${calculateCalories()} kcal (${Math.floor(totalSeconds / 60)}m${totalSeconds % 60}s)`;
+        workoutStartTime = null;
+    });
+
+    updateFields();
+</script>
+
+
+
+</body>
+</html>
